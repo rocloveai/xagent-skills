@@ -213,7 +213,7 @@ Failed paths return Task `failed` with `x402.payment.error` = one of 13 document
 5. Backend settles via OKX facilitator → mark payments SETTLED → fire merchant webhook.
 ```
 
-Both paths converge on the same `payment-rails/xlayer-x402.ts` settle logic; status transitions are identical.
+Both paths converge on the same settlement logic; status transitions are identical.
 
 ## Networks and tokens
 
@@ -240,16 +240,14 @@ XAgent never holds funds. The OKX facilitator submits the signed `transferWithAu
 
 ### Hosted-only public exposure
 
-Per [`ROADMAP_AP2_UCP_2026-04-27.md`](https://github.com/rocloveai/XAgentPay/blob/main/docs/ROADMAP_AP2_UCP_2026-04-27.md) §7 Decision #1, only `is_hosted = TRUE` merchants are advertised in `/.well-known/ucp`, `/.well-known/agent.json`, and `ucp.shopping.*` catalog results. Demo agents (flight / hotel / eSIM) and platform internals are not publicly discoverable.
+Only `is_hosted = TRUE` merchants are advertised in `/.well-known/ucp`, `/.well-known/agent.json`, and `ucp.shopping.*` catalog results. Demo agents (flight / hotel / eSIM) and platform internals are not publicly discoverable.
 
 ## Settlement infrastructure
 
-- **Facilitator**: OKX OnchainOS x402 facilitator at `https://web3.okx.com/api/v6/pay/x402` (HMAC-SHA256 auth across timestamp + nonce + signature + key headers). Gas paid in OKB by the facilitator.
+- **Facilitator**: OKX OnchainOS x402 facilitator. Gas is sponsored by the facilitator, so buyers need no native token.
 - **Chain**: XLayer Mainnet (chainId 196), OKX zkEVM L2.
-- **RPC**: `https://rpc.xlayer.tech`
-- **Explorer**: `https://www.okx.com/web3/explorer/xlayer`
-- **Average finality**: ~3s.
+- **Explorer**: `https://www.okx.com/web3/explorer/xlayer` (verify any settlement by tx hash).
 
 ## Source
 
-Open source at [github.com/rocloveai/XAgentPay](https://github.com/rocloveai/XAgentPay). Standards module at `src/xagent-core/src/standards/`.
+Public agent manifests, the `skill.md` spec, and integration examples: [github.com/rocloveai/xagent-skills](https://github.com/rocloveai/xagent-skills). Learn more at [xagentgo.com](https://xagentgo.com).

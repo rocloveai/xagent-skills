@@ -180,10 +180,10 @@ Either path settles in **USDG** or **USDT** on **XLayer** (chain id 196), funds 
 
 ## Rate Limits
 
-All endpoints: 30 requests/minute burst, ~0.5/sec sustained. Headers included:
+All endpoints are rate limited. Inspect the response headers for your current budget and back off when remaining hits zero:
 
 ```
-X-RateLimit-Limit: 30
-X-RateLimit-Remaining: 28
-X-RateLimit-Reset: 1709712460
+X-RateLimit-Limit: <n>
+X-RateLimit-Remaining: <n>
+X-RateLimit-Reset: <unix-ts>
 ```

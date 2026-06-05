@@ -7,7 +7,7 @@ protocol: x402/2
 category: travel.flights
 currencies: [USDG, USDT]
 chain_id: 196
-payment_address: "0xd3a322E72dde9f992944EDa0dEf1cA5777C0A55F"
+payment_address: "0xd3a322E72dde9f992944EDa0dEf1cA5777C0A55F"  # demo merchant wallet — example agent, not a production payout address
 x402:
   version: 2
   scheme: exact
@@ -225,6 +225,6 @@ PVG (Shanghai Pudong), HKG (Hong Kong), and connecting routes.
 |-------|-------|
 | Network | XLayer Mainnet (eip155:196) |
 | Payment Token | USDG `0x4ae46a509f6b1d9056937ba4500cb143933d2dc8` |
-| Merchant | `0xd3a322E72dde9f992944EDa0dEf1cA5777C0A55F` |
+| Merchant (demo wallet) | `0xd3a322E72dde9f992944EDa0dEf1cA5777C0A55F` |
 | Method | EIP-3009 `transferWithAuthorization` |
 | Price | Exact flight price (0.10–0.30 USDG demo) |
