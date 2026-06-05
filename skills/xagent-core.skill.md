@@ -74,7 +74,7 @@ For full A2A x402 wire format, see the [handler schema](https://standards.xagent
 XAgent Core exposes two namespaces of MCP tools at `/mcp`:
 
 - **Marketplace discovery** (`discover_agents`, `get_agent_skill`)
-- **UCP shopping** (`ucp.shopping.*`) — 13 tools matching the upstream UCP openrpc spec; 5 are fully wired today, 8 are registered as stubs returning structured `not_implemented` UCP errors and will land in future phases.
+- **UCP shopping** (`ucp.shopping.*`) — UCP-compliant catalog, checkout, and order tools. The read-only catalog and order methods are documented below; additional methods follow the same UCP namespace and return standard UCP responses.
 
 ### Marketplace discovery
 
@@ -100,7 +100,7 @@ Fetch the full skill.md content for a specific merchant agent.
 
 ### UCP shopping — fully wired (read-only)
 
-All 5 read-only methods accept an optional UCP `meta` object (`ucp-agent.profile`, `idempotency-key`) and return UCP-shaped responses with a `ucp` envelope. Only **hosted-commerce merchants** (`is_hosted = TRUE`) appear in catalog results — demo agents are deliberately not advertised.
+These read-only methods accept an optional UCP `meta` object (`ucp-agent.profile`, `idempotency-key`) and return UCP-shaped responses with a `ucp` envelope. Only **hosted-commerce merchants** appear in catalog results — demo agents are deliberately not advertised.
 
 #### `ucp.shopping.search_catalog`
 
@@ -142,33 +142,18 @@ Retrieve the current state of a checkout (group) by id. Returns a UCP-shaped che
 | `meta` | object | No | UCP request meta block |
 | `id` | string | Yes | Checkout / group id |
 
-Status mapping: `GROUP_CREATED` → `pending`, `GROUP_AWAITING_TX` → `ready`, `GROUP_DEPOSITED`/`GROUP_ESCROWED` → `submitted`, `GROUP_SETTLED`/`GROUP_COMPLETED` → `completed`, `GROUP_EXPIRED` → `expired`.
+The response carries the UCP-standard checkout status (`pending`, `ready`, `submitted`, `completed`, `expired`).
 
 #### `ucp.shopping.get_order`
 
-Retrieve a single order (payment) by `xagent_payment_id`. Returns a UCP-shaped order entity with line items, fulfillment status, totals, and on-chain `tx_hash`.
+Retrieve a single order (payment) by its order id. Returns a UCP-shaped order entity with line items, fulfillment status, totals, and the on-chain transaction hash.
 
 | Param | Type | Required | Description |
 |---|---|---|---|
 | `meta` | object | No | UCP request meta block |
-| `id` | string | Yes | `xagent_payment_id` of the order |
+| `id` | string | Yes | order id of the order |
 
----
-
-### UCP shopping — stubbed (return `not_implemented`)
-
-These 8 methods are registered against the UCP method namespace so the contract surface is complete, but currently return a structured UCP error response with `error.code: "not_implemented"` and `error.details.phase: "S3"`. They will be wired in a future phase as buyer-side demand emerges. Until then, use the existing `/api/checkout/*` HTTP flow or POST to `/a2a` for live payments.
-
-| Tool | Future role |
-|---|---|
-| `ucp.shopping.create_checkout` | Create a new checkout group from a UCP cart |
-| `ucp.shopping.update_checkout` | Modify line items / totals before settle |
-| `ucp.shopping.complete_checkout` | Trigger payment settle (idempotent) |
-| `ucp.shopping.cancel_checkout` | Cancel an in-flight checkout |
-| `ucp.shopping.create_cart` | Open a new cart |
-| `ucp.shopping.get_cart` | Read current cart state |
-| `ucp.shopping.update_cart` | Modify cart contents |
-| `ucp.shopping.cancel_cart` | Discard a cart |
+For live payments today, use the `/a2a` standalone flow or the hosted `/api/checkout/*` HTTP flow described below.
 
 ## End-to-End Payment Flow (today)
 
@@ -196,7 +181,7 @@ XAgent supports two complementary paths to settle a payment. Both reuse the same
    →  Task completed + x402.payment.receipts = [{ success, transaction, network, payer }]
 ```
 
-Failed paths return Task `failed` with `x402.payment.error` = one of 13 documented error codes (`INVALID_SIGNATURE`, `EXPIRED_PAYMENT`, `SETTLEMENT_FAILED`, `GROUP_NOT_FOUND`, ...). See the [handler schema](https://standards.xagentgo.com/dev-xagent-x402/v1.json) for the full taxonomy.
+Failed paths return Task `failed` with a structured `x402.payment.error` code (e.g. `INVALID_SIGNATURE`, `EXPIRED_PAYMENT`, `SETTLEMENT_FAILED`). See the [handler schema](https://standards.xagentgo.com/dev-xagent-x402/v1.json) for the full taxonomy.
 
 ### Path B — Browser HTTP 402 (existing, for hosted Shopify pay pages)
 
@@ -226,7 +211,7 @@ Both paths converge on the same settlement logic; status transitions are identic
 | **USDG** (preferred) | `0x4ae46a509f6b1d9056937ba4500cb143933d2dc8` | 6 | `Global Dollar` | `1` |
 | **USDT** | `0x779ded0c9e1022225f8e0630b35a9b54be713736` | 6 | `USD₮0` | `1` |
 
-> Implementation note: USDT's `version()` reverts on-chain; the EIP-712 version was confirmed via `DOMAIN_SEPARATOR()` reconstruction. Use the literal values above.
+> Use the literal EIP-712 `name` / `version` values in the table above when constructing the signing domain.
 
 ## Security
 
@@ -240,7 +225,7 @@ XAgent never holds funds. The OKX facilitator submits the signed `transferWithAu
 
 ### Hosted-only public exposure
 
-Only `is_hosted = TRUE` merchants are advertised in `/.well-known/ucp`, `/.well-known/agent.json`, and `ucp.shopping.*` catalog results. Demo agents (flight / hotel / eSIM) and platform internals are not publicly discoverable.
+Only hosted-commerce merchants are advertised in `/.well-known/ucp`, `/.well-known/agent.json`, and `ucp.shopping.*` catalog results. Demo agents (flight / hotel / eSIM) and platform internals are not publicly discoverable.
 
 ## Settlement infrastructure
 
